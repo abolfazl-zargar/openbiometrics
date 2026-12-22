@@ -6,6 +6,8 @@
 !deploy/verification/models.py
 !deploy/verification/verification.py
 !deploy/verification/server.py
+!deploy/verification/speech.py
+!deploy/verification/weights/shenava-tokens.txt
 !deploy/verification/test_service.py
 !deploy/verification/requirements.lock
 !deploy/verification/weights/.gitkeep

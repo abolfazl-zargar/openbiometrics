@@ -11,6 +11,7 @@ build/
 *.onnx
 /deploy/verification/wheels/
 /deploy/verification/weights/*.part
+/deploy/verification/weights/shenava-tokens.txt
 /deploy/verification/secrets/
 /deploy/verification/samples/
 /deploy/verification/*.tar*

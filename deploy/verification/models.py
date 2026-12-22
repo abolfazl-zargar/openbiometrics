@@ -6,7 +6,17 @@ import shutil
 import urllib.request
 
 ZOO = "https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/"
+SHENAVA = ("https://huggingface.co/Reza2kn/Shenava-Koochik-v1.0-sherpa-onnx/resolve/"
+           "8ec923790853cc3e516cbca048dfb8a5b10592d5/")
 FILES = {
+    "shenava.onnx": (
+        SHENAVA + "model.onnx",
+        "sha256", "6a564b5541920ce1c37bbc91d22e4b3a6838648b9b327eb88997e8db1f90950d"
+    ),
+    "shenava-tokens.txt": (
+        SHENAVA + "tokens.txt",
+        "sha256", "8e192963f6e666dfa5721e5cbd4710bc1ef592460a45f08cefc94b2db16a6954"
+    ),
     "yunet.onnx": (
         ZOO + "face_detection_yunet/face_detection_yunet_2023mar.onnx",
         "sha256", "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"

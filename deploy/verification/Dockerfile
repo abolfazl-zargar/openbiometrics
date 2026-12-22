@@ -12,7 +12,7 @@ RUN python models.py
 COPY VERSION LICENSE /srv/
 COPY engine/openbiometrics /srv/engine/openbiometrics
 COPY deploy/verification/licenses/ /srv/licenses/
-COPY deploy/verification/verification.py deploy/verification/server.py deploy/verification/test_service.py ./
+COPY deploy/verification/speech.py deploy/verification/verification.py deploy/verification/server.py deploy/verification/test_service.py ./
 USER 65532:65532
 RUN python -m unittest -v test_service
 HEALTHCHECK --interval=15s --timeout=4s --start-period=30s --retries=3 \

@@ -14,6 +14,7 @@ import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from models import DIRECTORY, ensure_models
+from speech import PersianSpeech, RATE
 from openbiometrics.core.detector import FaceDetector
 from openbiometrics.core.quality import QualityAssessor
 from openbiometrics.core.recognizer import FaceRecognizer
@@ -56,7 +57,10 @@ def sample_video(data, voice):
     if not fmt:
         raise Invalid("video_format")
     started = time.monotonic()
-    frames, sound = [], False
+    frames, audio = [], []
+    resampler = av.AudioResampler(format="flt", layout="mono", rate=RATE) if voice else None
+    audio_count = 0
+    audio_start = None
     first = last = None
     try:
         with av.open(io.BytesIO(data), format=fmt, options={"protocol_whitelist": "pipe"}) as movie:
@@ -76,9 +80,19 @@ def sample_video(data, voice):
                 if time.monotonic() - started > 22:
                     raise Invalid("video_size")
                 if isinstance(frame, av.AudioFrame):
-                    if voice and not sound:
-                        samples = frame.to_ndarray().astype(np.float32)
-                        sound = float(np.std(samples)) > (0.002 if frame.format.name.startswith("fl") else 64)
+                    if voice:
+                        if (frame.time is None or not 8000 <= frame.sample_rate <= 96000
+                                or len(frame.layout.channels) > 2 or frame.samples > frame.sample_rate):
+                            raise Invalid("video_format")
+                        if audio_start is None:
+                            audio_start = frame.time
+                        if abs(frame.time - audio_start - audio_count / RATE) > 0.35:
+                            raise Invalid("video_timestamps")
+                        for chunk in resampler.resample(frame):
+                            audio_count += chunk.samples
+                            if audio_count > 31 * RATE:
+                                raise Invalid("video_length")
+                            audio.append(chunk.to_ndarray().ravel())
                     continue
                 if not isinstance(frame, av.VideoFrame) or frame.time is None:
                     continue
@@ -103,10 +117,18 @@ def sample_video(data, voice):
     # Allow up to 150 ms for the final sample interval and recorder scheduling.
     if last is None or last < 4.85 or len(frames) < 6:
         raise Invalid("video_length")
-    if voice and not sound:
-        raise Invalid("no_audio")
+    samples = None
+    if voice:
+        if audio_start is None or audio_count < RATE:
+            raise Invalid("no_audio")
+        if audio_start < first - 0.5 or audio_start + audio_count / RATE > first + last + 0.5:
+            raise Invalid("video_timestamps")
+        audio.extend(chunk.to_ndarray().ravel() for chunk in resampler.resample(None))
+        samples = np.concatenate(audio)
+        if not np.isfinite(samples).all() or float(np.std(samples)) < 0.001:
+            raise Invalid("no_audio")
     indices = np.linspace(0, len(frames) - 1, min(20, len(frames)), dtype=int)
-    return [frames[i][1] for i in indices], round(last, 2)
+    return [frames[i][1] for i in indices], round(last, 2), samples
 
 
 def threshold(name, default):
@@ -132,6 +154,8 @@ class Verifier:
         self.detector.detect(blank)
         self.embedding(blank)
         self.liveness(blank)
+        self.speech = PersianSpeech()
+        self.speech.transcribe(np.zeros(RATE, dtype=np.float32))
 
     def embedding(self, aligned):
         features = self.recognizer.feature(aligned).flatten()
@@ -168,7 +192,7 @@ class Verifier:
         score = FaceRecognizer.compare(reference, selfie)
         if not score >= self.match:
             raise Invalid("face_mismatch")
-        frames, seconds = sample_video(unpack(body.get("video"), 8_000_000), body["mode"] == "voice")
+        frames, seconds, audio = sample_video(unpack(body.get("video"), 8_000_000), body["mode"] == "voice")
         scores, live, poses = [], [], []
         for image in frames:
             face, feat = self.face(image, "video")
@@ -185,13 +209,21 @@ class Verifier:
             live.append(self.liveness(crop))
         if float(np.median(live)) < self.live or sum(s >= self.live for s in live) < 6:
             raise Invalid("spoof")
+        challenge = "audio_present"
         if body["mode"] == "motion":
+            challenge = "motion_observed"
             # Camera feed is mirrored for preview only. The subject's left
             # moves towards image-right in the recorded bytes.
             sign = 1 if body["direction"] == "left" else -1
             if not any(p * sign > .13 and q * sign < -.13 for i, p in enumerate(poses) for q in poses[i+1:]):
                 raise Invalid("motion")
+        elif "expectedPhrase" in body:
+            # Older manual-review callers still get audio_present only. Automatic
+            # callers require an explicit match, never an echo of the phrase.
+            if not self.speech.verify(audio, body["expectedPhrase"]):
+                raise Invalid("phrase_mismatch")
+            challenge = "phrase_matched"
         return dict(passed=True, matchedFrames=len(scores), liveFrames=sum(s >= self.live for s in live),
                     seconds=seconds, similarity=round(min(1.0, score, *scores), 4),
                     liveness=round(float(np.median(live)), 4),
-                    challenge="audio_present" if body["mode"] == "voice" else "motion_observed")
+                    challenge=challenge)

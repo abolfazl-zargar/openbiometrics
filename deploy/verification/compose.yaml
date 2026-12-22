@@ -1,5 +1,5 @@
 x-service: &service
-  image: ${OB_IMAGE:-openbiometrics-verification:cpu-1}
+  image: ${OB_IMAGE:-openbiometrics-verification:cpu-2}
   platform: linux/amd64
   restart: unless-stopped
   read_only: true
