@@ -1,0 +1,30 @@
+x-service: &service
+  image: ${OB_IMAGE:-openbiometrics-verification:cpu-1}
+  platform: linux/amd64
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=32m"]
+  networks: [biometrics]
+  pids_limit: 128
+
+services:
+  openbiometrics:
+    <<: *service
+    cpus: 2
+    mem_limit: 2g
+    environment:
+      FACE_THRESHOLD: ${FACE_THRESHOLD:-0.45}
+      PAD_THRESHOLD: ${PAD_THRESHOLD:-0.80}
+    secrets:
+      - source: verification_key
+        target: api_key
+
+networks:
+  biometrics:
+    name: ${OB_NETWORK:-biometrics-internal}
+    internal: true
+secrets:
+  verification_key:
+    file: ./secrets/verification_key

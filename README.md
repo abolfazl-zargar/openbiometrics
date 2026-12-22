@@ -1,5 +1,7 @@
 # OpenBiometrics
 
+This fork includes a [Docker Compose deployment for CPU face verification](deploy/verification/README.md) with a private 1:1 API for Linux amd64.
+
 Open-source biometric platform for developers. Face recognition, document processing, liveness detection, video analytics, and identity verification — as simple as an API call.
 
 **[Documentation](https://docs.openbiometrics.dev)** | **[Demo](https://demo.openbiometrics.dev)** | **[API Reference](https://docs.openbiometrics.dev/api/face-detection/)**

@@ -119,14 +119,15 @@ class FaceDetector:
             bbox = np.array([x, y, x + bw, y + bh], dtype=np.float32)
 
             # YuNet landmark order: right_eye, left_eye, nose, right_mouth, left_mouth
-            # Our order: left_eye, right_eye, nose, left_mouth, right_mouth
+            # Alignment targets and pose expect image-left first. YuNet already
+            # supplies the subject's right eye (image-left) first.
             landmarks = np.array(
                 [
-                    [det[6], det[7]],   # left_eye
-                    [det[4], det[5]],   # right_eye
+                    [det[4], det[5]],
+                    [det[6], det[7]],
                     [det[8], det[9]],   # nose
-                    [det[12], det[13]], # left_mouth
-                    [det[10], det[11]], # right_mouth
+                    [det[10], det[11]],
+                    [det[12], det[13]],
                 ],
                 dtype=np.float32,
             )

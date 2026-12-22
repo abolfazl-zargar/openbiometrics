@@ -1,0 +1,13 @@
+**
+!VERSION
+!LICENSE
+!engine/openbiometrics/**/*.py
+!deploy/verification/licenses/*.txt
+!deploy/verification/models.py
+!deploy/verification/verification.py
+!deploy/verification/server.py
+!deploy/verification/test_service.py
+!deploy/verification/requirements.lock
+!deploy/verification/weights/.gitkeep
+!deploy/verification/weights/*.onnx
+!deploy/verification/wheels/*.whl
